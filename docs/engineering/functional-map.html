@@ -1,0 +1,1490 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Mapa funcional</title>
+<style>
+  :root { --accent: #1988CC; --ink: #192e3b; --link: #125a86; --rail: #f1f7fb; --node: #e4f2fa;
+    font: 11.5pt/1.48 Arial, sans-serif; color: var(--ink); }
+  body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  h1, h2 { font: normal 25pt/1.15 Georgia, serif; }
+  h1 { font-size: 30pt; }
+  h2 { margin: .35em 0; }
+  h3 { margin: 1.1em 0 .45em; font-size: 13pt; color: var(--link); }
+  #guide > h1, article { border-top: 4pt solid var(--accent); padding-top: 12pt; }
+  p { margin: .5em 0 1em; }
+  a, .label { color: var(--link); }
+  .label { font-weight: 650; }
+  article { break-before: page; margin-top: 2rem; }
+  table { table-layout: fixed; width: 100%; border-collapse: collapse; margin-bottom: 1em; }
+  th, td { overflow-wrap: anywhere; }
+  .lanes { background: var(--rail); }
+  .lanes th, .lanes td { border-inline: 2px solid white; text-align: center; }
+  .lanes th { padding: .8em .45em; border-top: 2px solid var(--accent); color: var(--link); }
+  .lanes td { padding: 0 .7em; vertical-align: middle; }
+  .lanes tbody:last-child td { padding-bottom: .9em; }
+  .action, .state { background: var(--node); border: 1px solid #77aeca; color: var(--ink);
+    border-radius: .5em; padding: .75em; text-align: center; overflow-wrap: anywhere; }
+  .action { align-content: center; min-height: 3.65em; box-sizing: border-box; font-weight: 600; }
+  .lanes .connector td { padding: 0; }
+  .connector svg { width: 100%; height: 1.65em; display: block; overflow: visible; color: var(--accent); }
+  .arrive { position: relative; }
+  .arrive::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    border: 4px solid transparent; border-top: 7px solid var(--accent); border-bottom: 0; }
+  .state-row { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; margin: .8em 0; break-inside: avoid; }
+  .state { min-width: 0; font-weight: bold; align-content: center; align-self: stretch; }
+  .transition { text-align: center; }
+  .event { display: block; margin: .45em 0; padding: 0 .55em .35em; border-bottom: 2px solid var(--accent);
+    position: relative; overflow-wrap: anywhere; }
+  .event::after { content: ''; position: absolute; right: 0; bottom: -5px; border: 4px solid transparent;
+    border-left: 7px solid var(--accent); border-right: 0; }
+  .reverse::after { right: auto; left: 0; transform: rotate(180deg); }
+  .diagram-intro { break-after: avoid; }
+  .flow-notes { break-inside: avoid; }
+  .back { display: block; margin-top: 1.3em; font-size: 10pt; }
+  .measure-journey { width: 728pt; }
+  .measure-journey .editorial, .measure-journey .local-source { display: none; }
+  .journey-index li { break-inside: avoid; margin-bottom: .45em; }
+  .long-index { columns: 2; column-gap: 2.3em; }
+  @media screen and (max-width: 42rem) { .long-index { columns: 1; } }
+  tbody, tr, .action { break-inside: avoid; }
+  h2, h3, thead, .label { break-after: avoid; }
+  .comparison h1 { margin-bottom: .2em; }
+  .comparison h2 { font-size: 17pt; }
+  .comparison nav { display: flex; gap: 1.5em; margin: 1em 0; }
+  .comparison section > p:first-of-type { break-after: avoid; }
+  .comparison section + section { break-before: page; }
+  .compact .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .compact .versions section { min-width: 0; break-before: auto; }
+  .compact .cross-link { display: none; }
+  .example { border-inline-start: 3px solid var(--accent); padding-left: .8em; break-inside: avoid; }
+  .measure { width: 178mm; max-width: none; }
+  .map-proposal { break-before: page; }
+  .compact .map-proposal { break-before: auto; }
+  .notice { border-inline-start: 3px solid var(--accent); padding-inline-start: .8em; }
+  .origin { break-inside: avoid; }
+  @media screen and (max-width: 42rem) { .compact .versions { grid-template-columns: 1fr; } }
+  @page { size: A4; margin: 16mm; }
+  @page journey { size: 800pt 900pt; margin: 28pt 36pt; }
+  @media print {
+    .local-source, .editorial { display: none !important; }
+    body { margin: 0; max-width: none; padding: 0; }
+    article { margin: 0; }
+    article[id^="flow-"] { page: journey; }
+    * { print-color-adjust: exact; }
+  }
+</style>
+<main id="guide"></main>
+<!-- Edite o conteúdo deste bloco. Represente < dentro dos textos como \u003c. -->
+<script type="application/json" id="map-data">
+{
+  "product": "FinAI — Mapa funcional",
+  "edition": "25/11/2026 · r001 local para validação",
+  "overview": "O FinAI organiza o controle financeiro pessoal em torno da conta confirmada, das transações próprias, da Visão geral e de uma conversa contínua com IA. Este guia reúne o produto aprovado e as funções atuais de conta, administração e suporte. Em uso identifica uma jornada alcançável na implementação local por suas entradas e código; não comprova publicação em produção ou testes executados nesta análise. Previsto identifica comportamento aprovado cuja entrega integral não foi comprovada. As jornadas financeiras estão previstas: a página inicial atual contém somente boas-vindas. Cada capítulo explica o fluxo antes do desenho, distribui ações entre participantes e apresenta um exemplo. Este exemplar é local e aguarda validação do responsável antes de qualquer publicação. Integração bancária, importação de extratos, cartões, metas, relatórios avançados, gestão empresarial e múltiplos agentes de IA ficam fora do MVP.",
+  "sourceGuide": ".agents/skills/project-flow/references/functional-map.md",
+  "analysisNotes": [
+    "Leitura de código e requisitos locais em 25/11/2026. Sem testes funcionais executados, chamadas de IA, acesso a dados pessoais ou envio de e-mails.",
+    "Administração e suporte incluídos por preservação explícita no requisito #1016270, não apenas pela existência no template.",
+    "O README descreve a base reutilizável; confrontado com rotas e implementação. Cadastro pessoal e confirmação estão implementados, mas funções financeiras não foram encontradas.",
+    "Exclusão da própria conta aparece no inventário visual #1016270, mas não no Perfil atual nem no requisito de acesso pessoal: não desenhada como operação disponível. Sua permanência como jornada de destino requer esclarecimento do responsável.",
+    "A API mínima de identidade, CEP/CNPJ, auditoria, utilitários e pacotes instalados não foram promovidos a jornadas financeiras sem consumidor aprovado.",
+    "As referências de código são evidência de implementação; os testes citados foram inspecionados, sem afirmar execução ou aprovação de QA.",
+    "Nenhuma tarefa, publicação remota ou automação foi criada ou alterada. Edição local aguardando a validação do responsável."
+  ],
+  "journeys": [
+    {
+      "id": "personal-registration",
+      "title": "Criar conta pessoal e confirmar o e-mail",
+      "status": "Em uso",
+      "intro": "Qualquer visitante pode iniciar o cadastro para obter uma conta pessoal. O FinAI valida os dados e solicita o envio da confirmação; o titular decide abrir o link ou pedir outro. O acesso inicial protegido depende da confirmação do próprio endereço. As jornadas financeiras apresentadas adiante ainda estão previstas.",
+      "steps": [
+        {
+          "actor": "Visitante",
+          "action": "Abrir o acesso pessoal e escolher cadastrar-se."
+        },
+        {
+          "actor": "Visitante",
+          "action": "Informar nome, e-mail, senha e confirmação da senha."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar os campos, criar a conta pessoal e iniciar a sessão."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Solicitar o envio do link e apresentar a orientação para confirmar o endereço."
+        },
+        {
+          "actor": "Titular",
+          "action": "Abrir o link recebido e autenticar-se na própria conta, se necessário."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Conferir validade e titularidade do link, confirmar o e-mail e retomar o destino permitido."
+        }
+      ],
+      "example": "Ana cria uma conta e abre o link do próprio e-mail. Depois da confirmação, encontra a página inicial pessoal; o código atual mostra uma mensagem de boas-vindas.",
+      "sources": [
+        "docs/harness/features/1016271-acesso-autenticado-e-espaco-financeiro-pessoal/feature.md — cadastro público, confirmação obrigatória e isolamento aprovados.",
+        "routes/auth.php; routes/customer.php — entradas e proteção da página inicial.",
+        "app/Http/Controllers/Auth/RegisteredUserController.php; app/Http/Controllers/Auth/VerifyEmailController.php — criação e confirmação.",
+        "tests/Feature/Routes/CustomerRoutesTest.php — cobertura existente inspecionada, sem execução nesta análise."
+      ],
+      "alternatives": [
+        "O titular pode reenviar a confirmação na tela de pendência, respeitando o limite de solicitações.",
+        "Uma conta pendente mantém as funções não financeiras de perfil já autorizadas."
+      ],
+      "failures": [
+        "E-mail já cadastrado, campos inválidos ou senhas divergentes impedem criar outra conta.",
+        "Link inválido, vencido ou de outra conta não confirma o usuário atual; solicitar um novo link.",
+        "Se a solicitação de envio falhar após criar a conta, ela permanece pendente e permite nova tentativa. Solicitar envio não comprova chegada do e-mail."
+      ],
+      "related": [
+        "sign-in-out",
+        "personal-profile"
+      ],
+      "states": {
+        "intro": "A confirmação libera a entrada pessoal protegida. Um novo e-mail precisa de nova confirmação; isso não cria outra conta.",
+        "transitions": [
+          {
+            "from": "E-mail pendente",
+            "event": "Abrir e validar o link da própria conta",
+            "to": "E-mail confirmado"
+          },
+          {
+            "from": "E-mail confirmado",
+            "event": "Salvar outro e-mail no perfil",
+            "to": "E-mail pendente"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sign-in-out",
+      "title": "Entrar, retomar o acesso e sair",
+      "status": "Em uso",
+      "intro": "A pessoa escolhe a entrada correspondente ao seu tipo: cliente, administração ou suporte. O FinAI confere as credenciais e o destino autorizado; clientes com e-mail pendente seguem para confirmação. Ao sair, a pessoa percebe o encerramento da sessão pelo retorno à entrada de sua área.",
+      "steps": [
+        {
+          "actor": "Pessoa",
+          "action": "Abrir a entrada da própria área e informar e-mail e senha; escolher lembrar acesso, se desejar."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Conferir credenciais e tipo da conta, respeitando o limite de tentativas."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Se cliente com e-mail pendente, solicitar confirmação; caso contrário, retomar o destino permitido."
+        },
+        {
+          "actor": "Pessoa",
+          "action": "Usar os destinos disponíveis na sua área e acionar Sair no menu da conta ao terminar."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Encerrar a sessão atual e encaminhar ao login da área."
+        }
+      ],
+      "example": "Ana entra como cliente e reencontra sua área. Um administrador usa a entrada administrativa. Uma tentativa de Ana de abrir a gestão administrativa é recusada.",
+      "sources": [
+        "routes/web.php; routes/admin.php; routes/support.php; routes/customer.php — entradas e áreas.",
+        "app/Enums/TypeUsers.php; app/Livewire/Auth/BaseLogin.php; app/Livewire/Auth/Logout.php — tipos, destinos, limites e saída.",
+        "docs/harness/features/1016271-acesso-autenticado-e-espaco-financeiro-pessoal/feature.md"
+      ],
+      "alternatives": [
+        "Sem destino anterior permitido, cliente segue à página inicial, administração ao seu painel e suporte aos alertas.",
+        "Lembrar acesso não dispensa confirmação do e-mail nem autorização da área."
+      ],
+      "failures": [
+        "Credenciais incorretas ou tipo incompatível impedem entrar. Excesso de tentativas exige aguardar o prazo indicado.",
+        "Sessão encerrada exige nova autenticação para voltar aos destinos protegidos."
+      ],
+      "related": [
+        "personal-registration",
+        "password-recovery"
+      ]
+    },
+    {
+      "id": "password-recovery",
+      "title": "Recuperar a senha e voltar à conta",
+      "status": "Em uso",
+      "intro": "Quem esqueceu a senha inicia a recuperação pela tela de acesso. A pessoa informa o e-mail, abre o link recebido e escolhe uma nova senha. O resultado é a redefinição confirmada, seguida de nova entrada na área da própria conta; as sessões anteriores são encerradas.",
+      "steps": [
+        {
+          "actor": "Pessoa",
+          "action": "Escolher Esqueci minha senha e informar o e-mail da conta."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar a solicitação e solicitar o envio do link conforme os limites de frequência."
+        },
+        {
+          "actor": "Pessoa",
+          "action": "Abrir o link e preencher nova senha e confirmação."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Conferir o link e a política de senha antes de salvar."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Redefinir a senha, invalidar sessões anteriores e mostrar o resultado."
+        },
+        {
+          "actor": "Pessoa",
+          "action": "Entrar novamente na sua área com a nova senha."
+        }
+      ],
+      "example": "Ana solicita recuperação, usa o link válido e redefine sua senha. O próximo acesso utiliza a nova credencial.",
+      "sources": [
+        "app/Livewire/Auth/ForgotPassword.php; app/Livewire/Auth/ResetPassword.php — formulários.",
+        "app/Actions/Users/ResetUserPassword.php; app/Actions/Users/InvalidateUserSessions.php — redefinição e revogação.",
+        "docs/harness/features/1016271-acesso-autenticado-e-espaco-financeiro-pessoal/feature.md"
+      ],
+      "alternatives": [
+        "Se o link não puder ser usado, solicitar outro respeitando o intervalo informado.",
+        "O contexto de cliente, administração ou suporte acompanha a jornada de recuperação."
+      ],
+      "failures": [
+        "Link inválido, expirado ou já consumido não redefine a senha.",
+        "Senha inválida ou confirmação divergente exige correção; limites de tentativas podem exigir espera.",
+        "A solicitação de envio não comprova o recebimento na caixa de entrada."
+      ],
+      "related": [
+        "sign-in-out"
+      ]
+    },
+    {
+      "id": "personal-profile",
+      "title": "Manter os dados e a segurança da própria conta",
+      "status": "Em uso",
+      "intro": "O usuário autenticado abre Perfil para mudar nome, e-mail ou senha e escolhe qual formulário salvar. A troca de e-mail exige confirmar o novo endereço; a troca de senha exige a senha atual e encerra as outras sessões. A tela atual oferece esses dois formulários e não apresenta exclusão da própria conta.",
+      "steps": [
+        {
+          "actor": "Usuário",
+          "action": "Abrir Perfil na própria área."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Editar nome/e-mail ou informar senha atual, nova senha e confirmação."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar o formulário escolhido e a identidade autenticada."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Salvar os dados; se o e-mail mudou, deixá-lo pendente e solicitar confirmação."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Na troca de senha, preservar a sessão atual e encerrar as demais."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Conferir o resultado e confirmar o novo e-mail antes de voltar ao acesso pessoal protegido."
+        }
+      ],
+      "example": "Ana troca o e-mail e vê o endereço atualizado. Ela precisa confirmá-lo para voltar à página inicial pessoal protegida.",
+      "sources": [
+        "resources/views/livewire/auth/profile/edit-profile.blade.php — apenas dados pessoais e senha.",
+        "app/Livewire/Auth/Profile/Partials/UpdateProfileInformationForm.php; app/Actions/Users/UpdateOwnProfile.php — e-mail e confirmação.",
+        "app/Actions/Users/UpdateOwnPassword.php — senha e sessões.",
+        "docs/harness/features/1016271-acesso-autenticado-e-espaco-financeiro-pessoal/feature.md",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md — inventário menciona exclusão da conta; ação ausente da tela atual, limite registrado no levantamento."
+      ],
+      "alternatives": [
+        "Quando um destino pedir confirmação de senha, informar a senha atual na tela própria e retomar o destino autorizado."
+      ],
+      "failures": [
+        "E-mail já utilizado ou senha atual incorreta impede concluir o respectivo formulário.",
+        "Se o perfil foi salvo e o envio do link falhou, informar essa diferença e orientar nova solicitação de confirmação."
+      ],
+      "related": [
+        "personal-registration",
+        "password-recovery"
+      ]
+    },
+    {
+      "id": "notifications",
+      "title": "Consultar notificações e organizar a central",
+      "status": "Em uso",
+      "intro": "O usuário abre a central para reconhecer avisos próprios e decide lê-los, removê-los ou acessar o histórico. Visualização e leitura são situações distintas. Limpar todos exige confirmação; as ações atualizam apenas as notificações da conta autenticada.",
+      "steps": [
+        {
+          "actor": "Usuário",
+          "action": "Abrir a central de notificações."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Carregar avisos próprios, do mais recente para o mais antigo, e apresentar contadores."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Ler um aviso, marcar todos como lidos ou abrir o histórico para continuar a consulta."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Atualizar leitura e contadores sem alterar avisos de outras contas."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Remover um aviso ou solicitar a limpeza geral e confirmar a decisão."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Retirar os avisos da consulta ativa e atualizar a central."
+        }
+      ],
+      "example": "Ana vê dois avisos, marca um como lido e mantém o outro pendente. A leitura não afeta a central de outra conta.",
+      "sources": [
+        "app/Livewire/Notifications.php; app/Livewire/Notifications/History.php; app/Livewire/Notifications/HistoryBatch.php — central e histórico.",
+        "app/Actions/Notifications — ações de visualização, leitura e remoção.",
+        "tests/Feature/Livewire/NotificationsTest.php — cobertura existente de isolamento, leitura e limpeza inspecionada.",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md"
+      ],
+      "alternatives": [
+        "A central usa paginação; o histórico permite carregar mais avisos em lotes.",
+        "Cancelar a limpeza preserva os avisos. Um aviso visto pode continuar não lido."
+      ],
+      "failures": [
+        "Referência a aviso de outra conta não permite lê-lo ou removê-lo.",
+        "Sessão expirada exige autenticação antes de continuar."
+      ]
+    },
+    {
+      "id": "staff-invitation",
+      "title": "Cadastrar usuário interno e concluir o primeiro acesso",
+      "status": "Em uso",
+      "intro": "O administrador cadastra um usuário interno com perfil definido e solicita um convite. O destinatário abre o link para escolher sua senha e depois entra na administração. Esse caminho cria acesso interno e é separado do cadastro pessoal aberto ao público.",
+      "steps": [
+        {
+          "actor": "Administrador",
+          "action": "Abrir Usuários e iniciar novo cadastro."
+        },
+        {
+          "actor": "Administrador",
+          "action": "Preencher nome, e-mail e perfil de acesso e salvar."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar autorização e dados, criar o usuário interno e solicitar o envio do convite."
+        },
+        {
+          "actor": "Convidado",
+          "action": "Abrir o link de primeiro acesso e definir a senha com confirmação."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar o link, salvar a senha e encerrar a pendência de convite."
+        },
+        {
+          "actor": "Convidado",
+          "action": "Entrar na administração e usar os destinos permitidos pelo perfil."
+        }
+      ],
+      "example": "O administrador cadastra Bruno com perfil de consulta. Bruno define a senha pelo convite e entra com as permissões desse perfil.",
+      "sources": [
+        "routes/admin.php; app/Livewire/Admin/Management/Users/Create.php — entrada e tipo interno.",
+        "app/Actions/Users/CreateInvitedUser.php; app/Actions/Users/SendUserInvitation.php — criação e envio.",
+        "app/Livewire/Admin/Management/Users/ResendInvitation.php; app/Actions/Users/ResetUserPassword.php — reenvio e conclusão.",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md"
+      ],
+      "alternatives": [
+        "Reenviar convite é permitido para conta ativa ainda pendente, com autorização e intervalo entre envios.",
+        "Solicitar envio em segundo plano não comprova recebimento pelo convidado."
+      ],
+      "failures": [
+        "Dados inválidos ou e-mail duplicado impedem o cadastro.",
+        "Convite inválido ou vencido não define a senha. Falha de solicitação de reenvio é informada e permite nova tentativa."
+      ],
+      "related": [
+        "staff-management",
+        "access-roles"
+      ]
+    },
+    {
+      "id": "staff-management",
+      "title": "Consultar, editar, desativar e restaurar usuários internos",
+      "status": "Em uso",
+      "intro": "O operador autorizado localiza uma conta interna e escolhe uma ação permitida. Perfis e situação podem restringir a consulta. Desativar impede o uso da conta; restaurar a torna novamente ativa. Essa gestão não oferece consulta às finanças pessoais de clientes.",
+      "steps": [
+        {
+          "actor": "Operador",
+          "action": "Abrir Usuários, pesquisar e preparar filtros de perfil e situação."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Aplicar os filtros confirmados e apresentar usuários internos com paginação."
+        },
+        {
+          "actor": "Operador",
+          "action": "Escolher uma conta e editar seus dados, desativar ou restaurar, conforme a permissão."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Revalidar conta e autorização; pedir confirmação da desativação ou restauração."
+        },
+        {
+          "actor": "Operador",
+          "action": "Salvar a edição ou confirmar a alteração de situação."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Atualizar a conta e a consulta; na desativação, invalidar os acessos correspondentes."
+        }
+      ],
+      "example": "O administrador localiza Bruno, muda seu perfil e depois o desativa com confirmação. Mais tarde, filtra inativos para restaurá-lo.",
+      "sources": [
+        "app/Livewire/Admin/Management/Users/Index.php; Update.php; Delete.php; Restore.php — consulta e ações na mesma pasta.",
+        "app/Policies/UserPolicy.php; app/Actions/Users/UpdateUser.php; app/Actions/Users/DeleteUser.php — restrições e efeitos.",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md"
+      ],
+      "alternatives": [
+        "Filtros são preparados e aplicados explicitamente; fechar sem aplicar descarta o rascunho.",
+        "Editar permite nome, e-mail e perfil; o tipo continua Usuário interno. Cancelar a confirmação mantém a situação."
+      ],
+      "failures": [
+        "Consultar a lista não concede automaticamente permissão para as outras ações.",
+        "A edição de si próprio pela gestão é recusada; dados próprios pertencem ao Perfil.",
+        "Conta fora do tipo interno ou ação sem autorização não é alterada."
+      ],
+      "related": [
+        "staff-invitation",
+        "access-roles"
+      ]
+    },
+    {
+      "id": "access-roles",
+      "title": "Consultar e manter perfis de acesso",
+      "status": "Em uso",
+      "intro": "O administrador consulta perfis para definir quais operações os usuários internos poderão executar. Ao criar ou editar, escolhe nome, descrição e permissões, podendo usar um perfil de referência. Salvar torna a composição disponível à gestão de usuários; não concede acesso às finanças pessoais de terceiros.",
+      "steps": [
+        {
+          "actor": "Administrador",
+          "action": "Abrir Perfis e consultar os cadastros."
+        },
+        {
+          "actor": "Administrador",
+          "action": "Iniciar criação ou edição e preencher nome e descrição."
+        },
+        {
+          "actor": "Administrador",
+          "action": "Escolher permissões ou partir de um perfil de referência para revisá-las."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Conferir autorização, nome e permissões válidas."
+        },
+        {
+          "actor": "Administrador",
+          "action": "Salvar o perfil."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Persistir o conjunto e atualizar a listagem."
+        }
+      ],
+      "example": "O administrador cria Consulta interna com as permissões necessárias e seleciona esse perfil no cadastro de Bruno.",
+      "sources": [
+        "routes/admin.php — entrada de perfis pela administração.",
+        "app/Livewire/Admin/Management/Roles/Index.php; Create.php; Update.php — consulta, criação e edição; sem exclusão nessa tela.",
+        "app/Policies/RolePolicy.php; app/Traits/Policies/CheckIsAdmin.php — autorização.",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md"
+      ],
+      "alternatives": [
+        "Um perfil de referência copia sua seleção para revisão antes de salvar.",
+        "Outros usuários autorizados podem consultar; essa permissão não autoriza manutenção."
+      ],
+      "failures": [
+        "Nome duplicado, dados inválidos ou permissões inválidas impedem salvar.",
+        "Uma permissão isolada não supera a restrição de área da rota administrativa."
+      ],
+      "related": [
+        "staff-management"
+      ]
+    },
+    {
+      "id": "error-triage",
+      "title": "Reconhecer e resolver alertas de erro",
+      "status": "Em uso",
+      "intro": "O suporte consulta alertas para entender falhas registradas, filtra a lista e abre detalhes. Ele decide reconhecer o atendimento ou marcar a resolução. Mudar a situação organiza a triagem; marcar Resolvido registra uma decisão e não executa uma correção automática do problema.",
+      "steps": [
+        {
+          "actor": "FinAI",
+          "action": "Registrar ou consolidar uma ocorrência de erro em um alerta."
+        },
+        {
+          "actor": "Suporte",
+          "action": "Abrir Alertas de erro e aplicar pesquisa e filtros de situação, gravidade ou ambiente."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Apresentar alertas, ocorrências e detalhes disponíveis."
+        },
+        {
+          "actor": "Suporte",
+          "action": "Examinar um detalhe e marcar como reconhecido ou resolvido."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Salvar a situação e atualizar o detalhe do alerta."
+        }
+      ],
+      "example": "O suporte filtra alertas abertos, lê um erro recorrente, reconhece o atendimento e marca a resolução após tratar o caso.",
+      "sources": [
+        "routes/support.php; app/Livewire/Support/SystemErrorAlerts/Index.php; app/Livewire/Support/SystemErrorAlerts/Show.php — consulta e ações.",
+        "app/Actions/SystemErrorAlert/UpsertSystemErrorAlert.php — consolidação.",
+        "tests/Feature/Livewire/Support/SystemErrorAlerts/ShowTest.php — testes existentes de acesso e situação inspecionados.",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md"
+      ],
+      "alternatives": [
+        "Pesquisa e filtros podem ser ajustados ou limpos.",
+        "Avisos externos de erro crítico dependem da integração configurada; não são condição para consultar alertas persistidos."
+      ],
+      "failures": [
+        "Pessoa fora do suporte não acessa a área de triagem.",
+        "Sem autorização de atualização, não é possível mudar a situação."
+      ],
+      "related": [
+        "support-commands"
+      ],
+      "states": {
+        "intro": "Aberto, Reconhecido e Resolvido identificam o atendimento do alerta. Os exemplos abaixo mostram a sequência usual; o detalhe permite marcar reconhecido ou resolvido mediante autorização, sem exigir essa ordem.",
+        "transitions": [
+          {
+            "from": "Aberto",
+            "event": "Reconhecer o atendimento",
+            "to": "Reconhecido"
+          },
+          {
+            "from": "Reconhecido",
+            "event": "Marcar resolução",
+            "to": "Resolvido"
+          }
+        ]
+      }
+    },
+    {
+      "id": "support-commands",
+      "title": "Executar comando autorizado e conferir o resultado",
+      "status": "Em uso",
+      "intro": "O suporte com acesso permitido informa um comando para operar o ambiente. O FinAI aceita apenas comandos e argumentos autorizados, envia a execução à fila e disponibiliza seu histórico. O suporte confere a saída e o resultado antes de decidir por uma nova execução.",
+      "steps": [
+        {
+          "actor": "Suporte",
+          "action": "Abrir o executor com acesso e endereço de rede permitidos."
+        },
+        {
+          "actor": "Suporte",
+          "action": "Informar um comando autorizado, como about --only=environment, e solicitar execução."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar comando e argumentos, registrar a solicitação e apresentar Em fila."
+        },
+        {
+          "actor": "Executor",
+          "action": "Revalidar, executar e registrar saída, duração e resultado."
+        },
+        {
+          "actor": "Suporte",
+          "action": "Consultar o histórico, filtrar a situação e abrir a saída."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Apresentar Sucesso ou Erro. Um reenvio permitido cria outra execução no histórico."
+        }
+      ],
+      "example": "O suporte solicita about --only=environment. A entrada na fila é informada; depois, o histórico apresenta saída e resultado efetivos.",
+      "sources": [
+        "routes/support.php; config/artisan-executor.php — IP e política por ambiente.",
+        "app/Livewire/Support/ArtisanCommands/Index.php; app/Livewire/Support/ArtisanCommands/History.php — solicitação e resultado.",
+        "app/Support/ArtisanCommandPolicy.php; app/Jobs/ExecuteArtisanCommandJob.php — validação e processamento.",
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md"
+      ],
+      "alternatives": [
+        "O histórico permite pesquisa e filtro por situação.",
+        "Reexecutar confere permissões e política atuais e registra uma nova solicitação."
+      ],
+      "failures": [
+        "Comando bloqueado, argumentos não autorizados ou origem não permitida impede executar.",
+        "Sem processamento da fila, a solicitação não representa execução concluída. Falhas e limites de execução aparecem como erro."
+      ],
+      "states": {
+        "intro": "A solicitação aguarda o executor e só depois apresenta um resultado. Sucesso depende da execução concluída; falhas de validação ou processamento podem encerrar a solicitação com erro.",
+        "transitions": [
+          {
+            "from": "Em fila",
+            "event": "Iniciar processamento autorizado",
+            "to": "Em execução"
+          },
+          {
+            "from": "Em execução",
+            "event": "Concluir sem falha",
+            "to": "Sucesso"
+          },
+          {
+            "from": "Em fila ou execução",
+            "event": "Recusar ou falhar no processamento",
+            "to": "Erro"
+          }
+        ]
+      }
+    },
+    {
+      "id": "manual-transaction",
+      "title": "Registrar uma receita ou despesa manualmente",
+      "status": "Previsto",
+      "intro": "O titular autenticado com e-mail confirmado inicia Nova transação para registrar uma movimentação realizada. Ele escolhe tipo e categoria e informa valor, descrição e data. O FinAI valida e salva somente dados próprios e válidos; o resultado aparece no histórico e nos canais financeiros que estiverem disponíveis.",
+      "steps": [
+        {
+          "actor": "Titular",
+          "action": "Abrir Nova transação por Transações ou pela Visão geral."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Apresentar os cinco campos, data inicial de hoje e categorias compatíveis com o tipo."
+        },
+        {
+          "actor": "Titular",
+          "action": "Informar tipo, valor em reais, descrição, categoria e data da realização."
+        },
+        {
+          "actor": "Titular",
+          "action": "Revisar e escolher Salvar."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar conta confirmada, titularidade e todos os campos antes de gravar."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Confirmar o registro e atualizar a consulta conforme os filtros ativos."
+        }
+      ],
+      "example": "Ana registra despesa de R$ 35,90, descrição Almoço, categoria Alimentação e data de hoje. Ao salvar, passa a compor seu histórico.",
+      "sources": [
+        "docs/harness/features/1016274-gestao-de-transacoes/feature.md — fluxo e regras R1–R12 aprovados.",
+        "routes/customer.php; app/Models; app/Livewire — sem entrada, modelo ou componente financeiro identificado."
+      ],
+      "alternatives": [
+        "Cancelar ou fechar o formulário não salva.",
+        "Receitas: Salário, Freelance, Rendimentos e Outras receitas. Despesas: Alimentação, Moradia, Transporte, Saúde, Educação, Lazer, Compras e Outras despesas. Não há manutenção de categorias pelo titular.",
+        "Valor positivo até R$ 999.999.999,99, com até duas casas; descrição de 1 a 120 caracteres após aparar espaços. Data entre 01/01/1900 e hoje, em America/Sao_Paulo."
+      ],
+      "failures": [
+        "Campo ausente, data futura ou categoria incompatível impede salvar. Não arredondar ou completar dados silenciosamente.",
+        "Falha de gravação não produz sucesso; conferir resultado incerto antes de repetir.",
+        "O registro salvo pode ficar fora do filtro ativo; isso não significa falha de gravação."
+      ],
+      "related": [
+        "transaction-history",
+        "financial-overview"
+      ]
+    },
+    {
+      "id": "transaction-history",
+      "title": "Encontrar transações e consultar seus detalhes",
+      "status": "Previsto",
+      "intro": "O titular abre Transações para consultar suas próprias movimentações, inicialmente no mês corrente. Ele decide pesquisar, combinar filtros ou limpar o recorte para percorrer todo o histórico. Os detalhes mostram os cinco campos completos e dão continuidade à edição ou exclusão.",
+      "steps": [
+        {
+          "actor": "Titular",
+          "action": "Abrir Transações."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Carregar os registros próprios do mês corrente, com pesquisa, filtros e total de resultados."
+        },
+        {
+          "actor": "Titular",
+          "action": "Pesquisar descrição, filtrar tipo, categoria e mês ou limpar tudo para consultar todo o histórico."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Ordenar por data da transação e criação mais recentes e mostrar até 50 registros por página."
+        },
+        {
+          "actor": "Titular",
+          "action": "Navegar pelas páginas e abrir um registro."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Mostrar tipo, valor, descrição, categoria e data completos, com ações de manutenção."
+        }
+      ],
+      "example": "Ana procura por almoço, seleciona Alimentação e novembro. Ao limpar os filtros, consulta todos os meses e abre uma despesa para conferir os detalhes.",
+      "sources": [
+        "docs/harness/features/1016274-gestao-de-transacoes/feature.md — R7–R9 e critérios de pesquisa, ordem, paginação e detalhes."
+      ],
+      "alternatives": [
+        "Pesquisa por trecho ignora caixa e acentos e trata os caracteres digitados como texto literal.",
+        "Alterar pesquisa ou filtro retorna à primeira página. Limpar remove descrição, tipo, categoria e mês.",
+        "Sem registros, orientar primeiro cadastro; sem correspondências, oferecer ajuste ou limpeza dos filtros."
+      ],
+      "failures": [
+        "Falha de consulta é indisponibilidade com nova tentativa, sem simular histórico vazio.",
+        "Registro removido ou de outro titular não revela dados nem é recriado."
+      ],
+      "related": [
+        "manual-transaction",
+        "transaction-maintenance"
+      ]
+    },
+    {
+      "id": "transaction-maintenance",
+      "title": "Corrigir ou excluir uma movimentação",
+      "status": "Previsto",
+      "intro": "O titular parte dos detalhes de uma movimentação própria para corrigir um dado ou retirar o registro. Na edição, decide salvar ou cancelar; na exclusão, confirma a retirada do histórico e dos totais, sem desfazer. O resultado só é apresentado após a operação efetiva.",
+      "steps": [
+        {
+          "actor": "Titular",
+          "action": "Abrir detalhes de uma transação própria e escolher Editar ou Excluir."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Na edição, apresentar os cinco campos; na exclusão, explicar o efeito e pedir confirmação."
+        },
+        {
+          "actor": "Titular",
+          "action": "Salvar dados corrigidos ou confirmar a exclusão; cancelar preserva o registro."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Revalidar titularidade e existência e validar os campos da edição."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Atualizar o mesmo registro ou retirá-lo das consultas e cálculos ativos."
+        },
+        {
+          "actor": "Titular",
+          "action": "Conferir histórico e detalhes atuais; canais disponíveis passam a usar o estado real nas novas consultas."
+        }
+      ],
+      "example": "Ana corrige R$ 35,90 para R$ 32,90 no mesmo lançamento. Para excluí-lo depois, confirma que sairá do histórico e dos totais sem desfazer.",
+      "sources": [
+        "docs/harness/features/1016274-gestao-de-transacoes/feature.md — edição, cancelamento e exclusão confirmada.",
+        "docs/harness/features/1016275-dashboard-financeiro/feature.md; docs/harness/features/1016276-assistente-de-consulta-financeira/feature.md — efeitos nos canais consumidores."
+      ],
+      "alternatives": [
+        "Trocar o tipo exige categoria compatível. A titularidade não é editável.",
+        "Se a edição retirar o registro do filtro atual, o sucesso permanece claro.",
+        "Mensagens antigas da IA permanecem como foram dadas; consultas novas usam os dados atuais."
+      ],
+      "failures": [
+        "Dados inválidos ou falha de gravação não aplicam alteração parcial.",
+        "Registro excluído durante a edição não é recriado.",
+        "A IA orienta este fluxo manual para editar ou excluir transações já gravadas."
+      ],
+      "related": [
+        "transaction-history",
+        "financial-overview",
+        "financial-chat"
+      ]
+    },
+    {
+      "id": "financial-overview",
+      "title": "Acompanhar saldo e movimentações na Visão geral",
+      "status": "Previsto",
+      "intro": "O titular confirmado abre a Visão geral para entender suas finanças. Ele escolhe o mês dos indicadores e decide abrir detalhes, criar uma transação, ver todo o histórico ou usar o assistente. Saldo geral e cinco recentes abrangem todo o histórico; os indicadores mensais seguem o mês escolhido.",
+      "steps": [
+        {
+          "actor": "Titular",
+          "action": "Abrir a Visão geral pessoal."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Selecionar o mês corrente e consultar somente transações reais do titular."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Apresentar saldo acumulado, receitas e despesas mensais, contagens, balanço e cinco recentes de todo o histórico."
+        },
+        {
+          "actor": "Titular",
+          "action": "Escolher outro mês e ano para comparar o recorte mensal."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Atualizar os indicadores mensais, mantendo saldo e recentes com abrangência de todo o histórico."
+        },
+        {
+          "actor": "Titular",
+          "action": "Abrir detalhes, Nova transação, Ver todas ou o convite ao Assistente."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Abrir o destino real. Ver todas limpa os filtros e mostra todo o histórico."
+        }
+      ],
+      "example": "Ana tem R$ 3.000,00 de receitas e R$ 1.000,00 de despesas no histórico: saldo de R$ 2.000,00. Um mês vazio zera apenas os indicadores mensais; saldo e recentes permanecem.",
+      "sources": [
+        "docs/harness/features/1016275-dashboard-financeiro/feature.md — cálculo, recortes e ações aprovados.",
+        "resources/views/dashboard.blade.php — página atual contém apenas boas-vindas; indicadores não implementados."
+      ],
+      "alternatives": [
+        "Saldo geral é receitas menos despesas de todo o histórico, sem saldo inicial separado.",
+        "Criação, edição e exclusão bem-sucedidas nas ações disponíveis atualizam dados sem novo login.",
+        "Conta sem transações mostra zeros reais e orientação para primeiro registro."
+      ],
+      "failures": [
+        "Falha de consulta não vira zero nem apresenta números de outro mês como atuais.",
+        "Conta pendente não acessa finanças; outra conta não vê dados do titular.",
+        "O convite precisa abrir o chat real, sem controle sem destino."
+      ],
+      "related": [
+        "manual-transaction",
+        "transaction-history",
+        "financial-chat"
+      ]
+    },
+    {
+      "id": "financial-chat",
+      "title": "Consultar finanças e continuar a conversa com IA",
+      "status": "Previsto",
+      "intro": "O titular confirmado abre o Assistente para perguntar sobre registros reais. A IA interpreta a intenção e verifica se precisa esclarecer tipo, categoria ou período. A resposta informa o recorte e usa dados atuais. Mensagens e respostas ficam na conversa contínua da mesma conta para retomada em outro acesso.",
+      "steps": [
+        {
+          "actor": "Titular",
+          "action": "Abrir o Assistente pela navegação ou pelo convite da Visão geral."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Carregar a conversa única da conta ou mostrar orientação inicial e sugestões."
+        },
+        {
+          "actor": "Titular",
+          "action": "Enviar uma pergunta digitada ou sugerida, com até 500 caracteres."
+        },
+        {
+          "actor": "Assistente",
+          "action": "Interpretar intenção e contexto; se houver ambiguidade material, pedir esclarecimento ao titular."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Consultar os registros persistidos atuais do titular no recorte compreendido."
+        },
+        {
+          "actor": "Assistente",
+          "action": "Responder em português com período, filtros e valores reais; quando aplicável, soma e quantidade."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Salvar a resposta; na continuação da conversa, consultar novamente os dados atuais."
+        }
+      ],
+      "example": "Ana pergunta Quanto gastei com Alimentação este mês? e depois E no mês passado?. O assistente mantém o assunto e consulta os registros do novo mês.",
+      "sources": [
+        "docs/harness/features/1016276-assistente-de-consulta-financeira/feature.md — conversa, consultas e continuidade aprovadas.",
+        "README.md — SDK instalado não comprova agente de negócio.",
+        "app/Livewire; app/Models; routes/customer.php — fluxo financeiro de chat não encontrado."
+      ],
+      "alternatives": [
+        "Consultar saldo geral, somas e contagens por tipo e período, categoria opcional e até cinco últimas movimentações.",
+        "Totais sem período ou contexto claro usam o mês corrente declarado. Saldo e recentes usam todo o histórico; intervalos incluem as duas datas, em America/Sao_Paulo.",
+        "Enter envia e Shift+Enter quebra linha. Impedir novo envio pela interface durante o processamento.",
+        "Sem registros, informar ausência real. Números citados no chat não viram transações."
+      ],
+      "failures": [
+        "Mensagem vazia ou acima do limite não é enviada nem truncada. Categoria incerta ou intervalo invertido exige esclarecimento.",
+        "Falhas de IA, dados ou persistência permitem retomada sem inventar números ou afirmar gravação não concluída.",
+        "Outra conta não herda conversa nem contexto. Pedidos fora do MVP recebem orientação do limite."
+      ],
+      "related": [
+        "ai-transaction-proposals",
+        "transaction-history"
+      ]
+    },
+    {
+      "id": "ai-transaction-proposals",
+      "title": "Preparar, revisar e confirmar transações pela IA",
+      "status": "Previsto",
+      "intro": "O titular descreve uma ou várias movimentações. A IA separa propostas e pergunta pelos campos faltantes; sugestões só entram após aceitação expressa. O titular decide corrigir, cancelar ou confirmar cada resumo completo. Somente o botão Confirmar da versão atual registra uma transação.",
+      "steps": [
+        {
+          "actor": "Titular",
+          "action": "Enviar uma mensagem com uma ou mais receitas ou despesas."
+        },
+        {
+          "actor": "Assistente",
+          "action": "Separar propostas independentes e distinguir dados explícitos de campos ausentes ou ambíguos."
+        },
+        {
+          "actor": "Assistente",
+          "action": "Perguntar o que falta e oferecer sugestões fundamentadas com pedido de aceitação."
+        },
+        {
+          "actor": "Titular",
+          "action": "Informar os dados ou aceitar/corrigir sugestões da proposta identificada."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Validar os cinco campos e apresentar resumo atual com Confirmar, Corrigir e Cancelar individuais."
+        },
+        {
+          "actor": "Titular",
+          "action": "Revisar: corrigir exige novo resumo, cancelar encerra a proposta, confirmar autoriza a gravação individual."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Conferir titularidade e estado atual e gravar uma única transação por proposta confirmada."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Mostrar sucesso e atualizar histórico, indicadores e dados das novas consultas, preservando as demais propostas."
+        }
+      ],
+      "example": "Ana diz Gastei 30 no almoço e 15 no transporte. Ela aceita Alimentação e hoje para a primeira proposta, confere os cinco campos e clica Confirmar. A segunda continua pendente até sua própria decisão.",
+      "sources": [
+        "docs/harness/features/1016277-registro-de-transacoes-por-ia-com-confirmacao/feature.md — propostas independentes, aceitação, revisão, confirmação e retomada."
+      ],
+      "alternatives": [
+        "Aceitar sugestões preenche campos e não grava. Dados omitidos nunca são completados silenciosamente.",
+        "Corrigir permite revisar os cinco campos no formulário; correção por mensagem exige alvo inequívoco.",
+        "Retomar conserva estados realmente salvos. Consultas durante pendências usam só transações registradas."
+      ],
+      "failures": [
+        "Mensagem genérica como sim não confirma a gravação; havendo vários alvos, pedir esclarecimento.",
+        "Proposta incompleta, inválida, cancelada, registrada ou substituída não aceita confirmação antiga.",
+        "Falha de IA ou persistência não gera sucesso fictício. Conferir resultado incerto antes de repetir."
+      ],
+      "related": [
+        "manual-transaction",
+        "financial-chat",
+        "financial-overview"
+      ],
+      "states": {
+        "intro": "Estes rótulos descrevem as situações funcionais da proposta. Só uma proposta completa, válida e atual pode ser confirmada. Corrigir invalida o resumo anterior; registrada ou cancelada, ela não permite gravar novamente.",
+        "transitions": [
+          {
+            "from": "Dados pendentes",
+            "event": "Informar ou aceitar todos os campos válidos",
+            "to": "Pronta para revisão"
+          },
+          {
+            "from": "Pronta para revisão",
+            "event": "Corrigir dados e substituir o resumo",
+            "to": "Nova revisão necessária"
+          },
+          {
+            "from": "Nova revisão necessária",
+            "event": "Validar e apresentar o novo resumo",
+            "to": "Pronta para revisão"
+          },
+          {
+            "from": "Pronta para revisão",
+            "event": "Confirmar e concluir a gravação",
+            "to": "Registrada"
+          },
+          {
+            "from": "Proposta ainda não registrada",
+            "event": "Cancelar individualmente",
+            "to": "Cancelada"
+          }
+        ]
+      }
+    },
+    {
+      "id": "appearance-preference",
+      "title": "Escolher a aparência e reencontrá-la no navegador",
+      "status": "Previsto",
+      "intro": "As telas de acesso usam a aparência automática do dispositivo, sem seletor. Na área de trabalho, o usuário escolhe Claro, Escuro ou Sistema no menu da conta. A escolha pertence ao navegador e é restaurada no próximo acesso autenticado; sair não a apaga nem muda a aparência automática das telas de acesso.",
+      "steps": [
+        {
+          "actor": "Pessoa",
+          "action": "Abrir uma tela de acesso, que acompanha o dispositivo sem escolha manual."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Após entrar na área de trabalho, restaurar a opção válida do navegador ou iniciar em Sistema."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Abrir o menu da conta e escolher Claro, Escuro ou Sistema."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Aplicar sem perder campos ou filtros atuais e tentar lembrar a opção no navegador."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Navegar ou sair e entrar novamente, inclusive com outra conta no mesmo navegador."
+        },
+        {
+          "actor": "FinAI",
+          "action": "No acesso, seguir o dispositivo; na área de trabalho, restaurar a opção guardada."
+        }
+      ],
+      "example": "Ana escolhe Escuro na área de trabalho. Ao sair, o login segue o dispositivo claro. Ao entrar de novo, a área de trabalho recupera Escuro.",
+      "sources": [
+        "docs/harness/features/1016399-temas-claro-escuro-e-sistema/feature.md — r002 vigente.",
+        "resources/views/layouts/app.blade.php; resources/views/layouts/guest.blade.php — tema fixo atual, sem escolha encontrada."
+      ],
+      "alternatives": [
+        "Sistema acompanha mudanças do dispositivo; Claro/Escuro explícitos mantêm a escolha. Sem preferência escura, usar Claro.",
+        "Outro navegador ou limpeza dos dados do site volta ao padrão Sistema na área de trabalho. Contas no mesmo navegador compartilham a preferência.",
+        "Telas de acesso que exigem sessão também seguem a política automática."
+      ],
+      "failures": [
+        "Se não for possível lembrar, aplicar à página atual e manter o uso, sem prometer restauração no próximo acesso."
+      ],
+      "related": [
+        "sign-in-out"
+      ]
+    },
+    {
+      "id": "responsive-navigation",
+      "title": "Navegar e operar em celular, tablet e computador",
+      "status": "Previsto",
+      "intro": "O usuário abre uma tela autorizada e precisa alcançar os mesmos destinos e ações no dispositivo disponível. O FinAI adapta a navegação ao espaço. Nas listagens estreitas, a pessoa rola a tabela internamente e usa busca, filtros, paginação e ações sem alargar toda a página. Este capítulo descreve a adequação integral e a correção aprovadas.",
+      "steps": [
+        {
+          "actor": "Usuário",
+          "action": "Abrir uma tela pública ou uma área de trabalho autorizada."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Organizar barra inferior no celular, lateral compacta no tablet e lateral recolhível no computador."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Acessar destinos reais, perfil, notificações e saída pelos controles disponíveis."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Na listagem, pesquisar, preparar filtros, aplicar e percorrer páginas e ações."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Em pouco espaço, manter colunas e ações com rolagem interna da tabela e controles alcançáveis."
+        },
+        {
+          "actor": "Usuário",
+          "action": "Redimensionar ou mudar a orientação e continuar sem conteúdo encoberto."
+        }
+      ],
+      "example": "O administrador filtra Usuários no celular e rola apenas a tabela para alcançar uma ação. A paginação e o menu da conta continuam disponíveis.",
+      "sources": [
+        "docs/harness/features/1016270-adequacao-visual-completa-do-finai/feature.md — celular até 767px, tablet de 768 a 1024px, desktop a partir de 1025px.",
+        "docs/harness/bugs/1016398-tabelas-em-telas-menores/bug.md — correção da tabela e controles.",
+        "resources/views/components/ui/table.blade.php; resources/views/layouts/app.blade.php — consumidores atuais."
+      ],
+      "alternatives": [
+        "Preservar permissões, estados vazios, erros, confirmações e cancelamentos; não criar destinos financeiros antes das jornadas reais.",
+        "Campos financeiros resumidos na linha continuam disponíveis nos detalhes."
+      ],
+      "failures": [
+        "Há navegação existente e alterações visuais no código; não foi comprovada a entrega integral nas larguras aprovadas.",
+        "Fechar filtros ainda não aplicados descarta o rascunho sem alterar a consulta."
+      ],
+      "related": [
+        "notifications",
+        "staff-management"
+      ]
+    },
+    {
+      "id": "environment-bar",
+      "title": "Consultar o ambiente e usar a barra disponível",
+      "status": "Previsto",
+      "intro": "Em um contexto que já permite a barra de ambiente, a pessoa consulta onde está operando. No celular, a composição aprovada começa compacta e pode ser expandida para revelar branch e controles existentes de seleção e login. A adaptação preserva as restrições de acesso e as condições de exibição da barra.",
+      "steps": [
+        {
+          "actor": "Pessoa autorizada",
+          "action": "Abrir uma tela em contexto que já permite a barra de ambiente."
+        },
+        {
+          "actor": "FinAI",
+          "action": "No celular, mostrar ambiente e controle de expansão na barra compacta."
+        },
+        {
+          "actor": "Pessoa autorizada",
+          "action": "Expandir para consultar a branch completa, quando disponível, e os controles existentes."
+        },
+        {
+          "actor": "Pessoa autorizada",
+          "action": "Selecionar um usuário permitido e acionar LOGIN somente quando essa operação estiver disponível."
+        },
+        {
+          "actor": "FinAI",
+          "action": "Executar o acesso conforme as restrições existentes e manter a página utilizável."
+        },
+        {
+          "actor": "Pessoa autorizada",
+          "action": "Recolher a barra e continuar a tarefa sem conteúdo encoberto."
+        }
+      ],
+      "example": "Em um ambiente de desenvolvimento permitido, a pessoa expande a barra, lê a branch longa, usa um controle disponível e recolhe a faixa para continuar.",
+      "sources": [
+        "docs/harness/bugs/1016397-barra-de-ambiente-em-telas-menores/bug.md — composição compacta e expansível aprovada.",
+        "app/Dev/Livewire/EnvBar.php; app/Dev/Livewire/Login.php; resources/views/components/dev/bar.blade.php — informações e controles atuais."
+      ],
+      "alternatives": [
+        "Em tablet e computador, adaptar as informações e ações à largura. Sem branch, preservar ambiente e controles permitidos.",
+        "Previsto refere-se à correção responsiva; a barra e os controles já existem, sujeitos ao ambiente."
+      ],
+      "failures": [
+        "A correção não permite efetuar login ou escolher usuários fora das condições existentes.",
+        "Branch longa não deve cortar controles, alargar a página ou encobrir conteúdo."
+      ],
+      "related": [
+        "responsive-navigation"
+      ]
+    }
+  ]
+}
+</script>
+<script>
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function required(value) {
+    if (typeof value !== 'string' || !value.trim()) throw Error('Há um texto obrigatório vazio.');
+    return value;
+  }
+
+  function connector(group, actors, from, to) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const row = group.insertRow();
+    row.className = 'connector';
+    row.setAttribute('aria-hidden', 'true');
+    actors.forEach((_, i) => {
+      const cell = row.insertCell();
+      if (i < Math.min(from, to) || i > Math.max(from, to)) return;
+      const svg = document.createElementNS(ns, 'svg');
+      function line(x1, y1, x2, y2) {
+        const segment = document.createElementNS(ns, 'line');
+        for (const [name, value] of Object.entries({x1, y1, x2, y2})) segment.setAttribute(name, value + '%');
+        segment.setAttribute('stroke', 'currentColor');
+        segment.setAttribute('stroke-width', '1.5');
+        svg.append(segment);
+      }
+      if (i === from) line(50, 0, 50, 50);
+      if (from !== to) line(i === Math.min(from, to) ? 50 : 0, 50, i === Math.max(from, to) ? 50 : 100, 50);
+      if (i === to) {
+        line(50, 50, 50, 100);
+        cell.className = 'arrive';
+      }
+      cell.append(svg);
+    });
+  }
+
+  function lanes(steps, offset, actors) {
+    const table = element('table', undefined, 'lanes');
+    const header = table.createTHead().insertRow();
+    actors.forEach(actor => header.append(element('th', actor)));
+    steps.forEach((step, i) => {
+      const group = table.createTBody();
+      const row = group.insertRow();
+      const owner = actors.indexOf(step.actor);
+      actors.forEach((actor, j) => {
+        const cell = row.insertCell();
+        if (j === owner) {
+          const action = element('div', (offset + i + 1) + '. ' + required(step.action), 'action');
+          if (step.label) action.prepend(element('strong', required(step.label) + ' · '));
+          cell.append(action);
+        }
+      });
+      if (i + 1 < steps.length) {
+        connector(group, actors, owner, actors.indexOf(steps[i + 1].actor));
+      }
+    });
+    return table;
+  }
+
+  function drawFlow(page, journey, sharedActors) {
+    // Split at a handoff before a fifth participant would make the page unreadable.
+    let start = 0;
+    if (journey.steps?.length) page.append(element('h3', 'Quem faz o quê'));
+    while (start < (journey.steps?.length ?? 0)) {
+      const participants = new Set();
+      let end = start;
+      while (end < journey.steps.length) {
+        const actor = required(journey.steps[end].actor);
+        if (participants.size === 4 && !participants.has(actor)) break;
+        participants.add(actor);
+        end++;
+      }
+      page.append(lanes(journey.steps.slice(start, end), start, sharedActors || [...participants]));
+      start = end;
+    }
+  }
+
+  function flowNotes(page, journey, withExample = false) {
+    const notes = element('div', undefined, 'flow-notes');
+    if (journey.states) {
+      notes.append(element('h3', 'Quando a situação muda'), element('p', required(journey.states.intro), 'diagram-intro'));
+      const changes = journey.states.transitions;
+      if (!changes.length) throw Error('Informe as transições do diagrama de estados.');
+      for (let i = 0; i < changes.length; i++) {
+        const change = changes[i];
+        const row = element('div', undefined, 'state-row');
+        const events = element('div', undefined, 'transition');
+        events.append(element('span', required(change.event), 'event'));
+        const next = changes[i + 1];
+        if (change.from !== change.to && next && next.from === change.to && next.to === change.from) {
+          events.append(element('span', required(next.event), 'event reverse'));
+          i++;
+        }
+        row.append(element('div', required(change.from), 'state'), events, element('div', required(change.to), 'state'));
+        notes.append(row);
+      }
+    }
+    for (const [key, title] of [['alternatives', 'Outros caminhos'], ['failures', 'Quando algo dá errado']]) {
+      if (!journey[key]?.length) continue;
+      const list = element('ul');
+      journey[key].forEach(item => list.append(element('li', required(item))));
+      notes.append(element('h3', title), list);
+    }
+    if (withExample) notes.append(element('h3', 'Na prática'), element('p', required(journey.example)));
+    if (notes.childElementCount) page.append(notes);
+  }
+
+  function identifier(value) {
+    if (!/^[a-z][a-z0-9-]*$/.test(required(value))) throw Error('Identificador inválido.');
+    return value;
+  }
+
+  function chapter(journey, origins, journeys) {
+    const page = element('article');
+    page.id = 'flow-' + identifier(journey.id);
+    if (journey.status && !['Em uso', 'Previsto', 'A confirmar'].includes(journey.status)) throw Error('Situação da jornada inválida.');
+    page.append(element('h2', required(journey.title)));
+    for (const id of journey.related || []) {
+      if (!journeys.has(id)) throw Error('Jornada relacionada ausente.');
+      page.append(linkTo('flow-' + id, 'Ver também · ' + journeys.get(id)), element('br'));
+    }
+    const versions = element('div', undefined, 'versions');
+    const base = element('section');
+    if (journey.status) base.append(element('p', journey.status, 'label'));
+    base.append(element('p', required(journey.intro)));
+    const proposals = journey.proposals ?? [];
+    if (proposals.length && !journey.status) throw Error('Informe a situação da jornada afetada.');
+    if (journey.steps?.length || journey.states) {
+      drawFlow(base, journey);
+      flowNotes(base, journey, true);
+    } else if (journey.status !== 'Previsto' || !proposals.length) {
+      throw Error('A jornada precisa de passos ou transições.');
+    }
+    versions.append(base);
+    const seen = new Set();
+    for (const proposal of proposals) {
+      const origin = origins.get(proposal.origin);
+      if (!origin || seen.has(origin.item)) throw Error('Origem ausente ou repetida na mesma jornada.');
+      seen.add(required(origin.item));
+      const version = element('section', undefined, 'map-proposal');
+      version.id = 'proposal-' + journey.id + '.' + identifier(proposal.origin);
+      version.append(element('p', 'Mudança proposta · ' + journey.title, 'label'), element('h3', required(origin.title)),
+        linkTo('origin-' + proposal.origin, 'Abrir requisito · ' + required(origin.revision)),
+        element('p', required(proposal.intro)));
+      if (!proposal.steps?.length && !proposal.states) throw Error('Descreva os passos ou estados da proposta.');
+      drawFlow(version, proposal);
+      flowNotes(version, proposal, true);
+      version.append(linkTo(page.id, 'Voltar ao início da jornada'));
+      base.append(linkTo(version.id, 'Ver mudança · ' + origin.title), element('br'));
+      versions.append(version);
+    }
+    for (const conflict of journey.conflicts || []) {
+      const notice = element('aside', undefined, 'notice');
+      notice.append(element('h3', 'A decidir'), element('p', required(conflict.reason)));
+      if (!conflict.origins?.length) throw Error('Identifique os requisitos envolvidos.');
+      for (const key of conflict.origins) {
+        if (!origins.has(key)) throw Error('Requisito do aviso ausente.');
+        notice.append(linkTo('origin-' + key, origins.get(key).title), element('br'));
+      }
+      base.append(notice);
+    }
+    page.append(versions);
+    const evidence = typeof journey.evidence === 'string' ? journey.evidence.trim() : '';
+    const sources = Array.isArray(journey.sources) ? journey.sources.filter(source => typeof source === 'string' && source.trim()) : [];
+    if (evidence || sources.length) {
+      const notes = element('details', undefined, 'editorial');
+      notes.append(element('summary', 'Fontes da jornada'));
+      if (evidence) notes.append(element('p', evidence));
+      if (sources.length) {
+        const list = element('ul');
+        sources.forEach(source => list.append(element('li', source)));
+        notes.append(list);
+      }
+      page.append(notes);
+    }
+    const back = linkTo('map-index', 'Voltar ao índice');
+    back.className = 'back';
+    page.append(back);
+    return page;
+  }
+
+  function linkTo(id, text) {
+    const link = element('a', text);
+    link.href = '#' + id;
+    return link;
+  }
+
+  function remoteLink(url, text) {
+    const remote = new URL(required(url));
+    if (!['https:', 'http:'].includes(remote.protocol) || remote.username || remote.password) throw Error('Link remoto inválido.');
+    const link = element('a', text);
+    link.href = remote.href;
+    return link;
+  }
+
+  function comparison(data) {
+    const doc = element('div', undefined, 'comparison');
+    doc.append(element('h1', required(data.title)));
+    if (data.revision) doc.append(element('p', required(data.revision), 'label'));
+    doc.append(element('p', required(data.intro)),
+      element('h2', 'O que muda'), element('p', required(data.change)));
+    const nav = element('nav');
+    const beforeLink = linkTo('before', 'Ver fluxo anterior');
+    const afterLink = linkTo('after', 'Ver fluxo proposto');
+    nav.append(beforeLink, afterLink);
+    const versions = element('div', undefined, 'versions');
+    const actors = [...new Set([...(data.before.steps ?? []), ...(data.after.steps ?? [])].map(step => required(step.actor)))];
+    for (const [id, title, other] of [['before', 'Como funciona hoje', afterLink], ['after', 'Como vai funcionar', beforeLink]]) {
+      const flow = data[id];
+      const section = element('section');
+      section.id = id;
+      section.append(element('h2', title), element('p', required(flow.intro)));
+      if (id === 'before') required(flow.source);
+      if (flow.steps !== undefined && !Array.isArray(flow.steps)) throw Error('Confira os passos da jornada.');
+      if (id === 'after' && !flow.steps?.length && !flow.states) throw Error('Descreva o fluxo proposto.');
+      drawFlow(section, flow, actors.length <= 4 ? actors : undefined);
+      flowNotes(section, flow);
+      const crossLink = element('p', undefined, 'cross-link');
+      crossLink.append(other.cloneNode(true));
+      section.append(crossLink);
+      versions.append(section);
+    }
+    const example = element('div', undefined, 'example');
+    example.append(element('h3', 'Na prática'), element('p', required(data.example)));
+    doc.append(nav, versions, example);
+    if (data.parentDocuments !== undefined) {
+      required(data.revision);
+      const flow = remoteLink(data.parentDocuments.comparison, 'Abrir o fluxo completo da mudança');
+      const map = remoteLink(data.parentDocuments.map, 'Abrir o mapa do projeto');
+      if (flow.href === map.href) throw Error('Confira os dois anexos do requisito.');
+      const links = element('p');
+      links.append(flow, ' · ', map);
+      doc.append(links);
+    }
+    document.title = data.title;
+    return doc;
+  }
+
+  function fitComparison(doc) {
+    if (doc.querySelector('.transition') || [...doc.querySelectorAll('thead tr')].some(row => row.cells.length > 2)) return;
+    doc.classList.add('compact', 'measure');
+    // Measure at A4 print width. Leave room for differences in the printer's font metrics.
+    if (doc.getBoundingClientRect().height > 245 * 96 / 25.4 || doc.scrollWidth > doc.clientWidth) {
+      doc.classList.remove('compact');
+    }
+    doc.classList.remove('measure');
+  }
+
+  function sizeJourneySheets(guide) {
+    const style = document.createElement('style');
+    document.head.append(style);
+    // Match the printed content width. Short journeys end naturally; long ones paginate normally.
+    for (const page of guide.querySelectorAll('article[id^="flow-"]')) {
+      if (page.querySelector('.map-proposal')) continue;
+      page.classList.add('measure-journey');
+      const height = Math.ceil(page.getBoundingClientRect().height * 72 / 96) + 68;
+      page.classList.remove('measure-journey');
+      if (height > 1080) continue;
+      const name = 'sheet-' + page.id;
+      style.sheet.insertRule('@page ' + name + ' { size: 800pt ' + Math.max(480, height) + 'pt; margin: 28pt 36pt; }');
+      page.style.page = name;
+    }
+  }
+
+  function productMap(map) {
+    const doc = document.createDocumentFragment();
+    const index = element('ol');
+    index.className = map.journeys.length > 14 ? 'journey-index long-index' : 'journey-index';
+    doc.append(element('h1', required(map.product)), element('p', required(map.overview)));
+    if (map.edition) doc.append(element('p', 'Edição ' + required(map.edition), 'label'));
+    const heading = element('h2', 'Índice de jornadas');
+    heading.id = 'map-index';
+    doc.append(heading, index);
+    if (!map.journeys.length) throw Error('Preencha ao menos uma jornada.');
+    const journeys = new Map(map.journeys.map(journey => [identifier(journey.id), required(journey.title)]));
+    if (journeys.size !== map.journeys.length) throw Error('Há capítulos com o mesmo identificador.');
+    const origins = new Map(Object.entries(map.requirements ?? {}));
+    for (const journey of map.journeys) {
+      const page = chapter(journey, origins, journeys);
+      const link = element('a', journey.title);
+      link.setAttribute('href', '#' + page.id);
+      const entry = element('li');
+      entry.append(link);
+      const count = journey.proposals?.length ?? 0;
+      if (count) entry.append(' · ' + count + (count === 1 ? ' mudança proposta' : ' mudanças propostas'));
+      if (journey.conflicts?.length) entry.append(' · A decidir');
+      index.append(entry);
+      doc.append(page);
+    }
+    if (origins.size) {
+      const references = element('article');
+      references.id = 'requirements';
+      references.append(element('h2', 'Requisitos das mudanças'));
+      const entry = element('li');
+      entry.append(linkTo(references.id, 'Requisitos das mudanças'));
+      index.append(entry);
+      for (const [id, origin] of origins) {
+        const source = element('section', undefined, 'origin');
+        source.id = 'origin-' + identifier(id);
+        source.append(element('h3', required(origin.title)), element('p', required(origin.revision) + ' · ' + required(origin.item)));
+        const path = required(origin.path);
+        if (new URL(path, 'https://local.invalid/').origin !== 'https://local.invalid'
+            || /^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('/') || path.includes('\\')
+            || path !== path.trim() || /[\r\n\t]/.test(path)) throw Error('Use um caminho relativo para o requisito.');
+        const local = element('a', 'Abrir requisito local', 'local-source');
+        local.setAttribute('href', path);
+        source.append(local);
+        if (origin.url) {
+          source.append(element('p'), remoteLink(origin.url, 'Abrir tarefa · ' + origin.title));
+        }
+        references.append(source);
+      }
+      doc.append(references);
+    }
+    document.title = map.product + ' — Mapa funcional';
+    return doc;
+  }
+
+  try {
+    const data = JSON.parse(document.getElementById('map-data').textContent);
+    const guide = document.getElementById('guide');
+    if (data.kind === 'comparison') {
+      const doc = comparison(data);
+      guide.append(doc);
+      fitComparison(doc);
+    } else {
+      guide.append(productMap(data));
+      const editorial = element('details', undefined, 'editorial');
+      editorial.append(element('summary', 'Levantamento, limites e manutenção da edição local'));
+      editorial.append(element('p', 'Guia de manutenção: ' + data.sourceGuide));
+      const notes = element('ul');
+      (data.analysisNotes || []).forEach(note => notes.append(element('li', note)));
+      editorial.append(notes);
+      guide.insertBefore(editorial, guide.querySelector('article'));
+
+      for (const page of guide.querySelectorAll('article')) {
+        if (page.querySelectorAll('.map-proposal').length === 1 && !page.querySelector('.notice')) fitComparison(page);
+      }
+      sizeJourneySheets(guide);
+    }
+  } catch (error) {
+    // A link in a custom footer must not turn an error page into a valid PDF.
+    document.addEventListener('DOMContentLoaded', () => {
+      document.body.replaceChildren(element('p', 'Mapa incompleto. ' + error.message));
+    }, {once: true});
+  }
+</script>
+</html>
